@@ -2,7 +2,7 @@
 
 <img src="docs/screens/q9-icon.png" alt="Q9" width="104">
 
-# Q9 · QBiX Team
+# Q9 1.0 · QBiX Team
 
 **Локальный помощник русского ввода для Windows**
 
@@ -10,10 +10,10 @@
 
 ![Windows 10 and 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011-171717?style=flat-square&logo=windows)
 ![Rust](https://img.shields.io/badge/Core-Rust-171717?style=flat-square&logo=rust)
-![WPF](https://img.shields.io/badge/Desktop-WPF-171717?style=flat-square)
+![GPUI](https://img.shields.io/badge/Desktop-GPUI-171717?style=flat-square)
 ![Offline](https://img.shields.io/badge/Inference-Offline-171717?style=flat-square)
 ![GPLv3 for QBiX code](https://img.shields.io/badge/QBiX%20code-GPLv3-171717?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.13.1-171717?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.0.0-171717?style=flat-square)
 
 [English](README.md) · **Русский** · [Скачать](https://github.com/VoKiLike/q9/releases) · [QBiX Team](https://qbixteam.ru/)
 
@@ -23,6 +23,16 @@
 </picture>
 
 </div>
+
+## Что изменилось в 1.0
+
+Весь настольный Q9 теперь написан на Rust. Пока вы печатаете, работает только `Q9.exe`. Интерфейс [GPUI](https://github.com/zed-industries/gpui) запускается при открытии окна и полностью выгружается, когда вы скрываете его в трей. Рабочий словарь сохранил 3 395 247 словоформ. Устанавливать .NET или Python для работы Q9 не требуется.
+
+На тестовом компьютере фоновый процесс занял **23,5 МиБ** вместо 76,6 МиБ в 0.13.1. При открытом окне два процесса вместе заняли 83,4 МиБ. [Методика и ограничения](docs/QA.md).
+
+**Переход с 0.13.1**. Завершите Q9 через трей и запустите [установщик Windows x64](https://github.com/VoKiLike/q9/releases/download/v1.0.0/Q9-1.0.0-setup-x64.exe). Сохраните прежнюю папку установки. Настройки, исключения и личный словарь останутся на месте.
+
+**Дальнейшие обновления**. В настройках можно проверить GitHub вручную или включить автоматическую загрузку при запуске и раз в сутки. Для установленной копии доступна установка при полном выходе из Q9. По умолчанию обе опции выключены. Q9 проверяет версию, размер и SHA-256 по данным GitHub. Текст и словарь остаются на компьютере. Для portable распакуйте свежий [ZIP](https://github.com/VoKiLike/q9/releases/download/v1.0.0/Q9-1.0.0-portable-x64.zip) в отдельный каталог или перейдите на установленную версию.
 
 ## Q9 в действии
 
@@ -51,12 +61,11 @@
 | **Славянский** | **Майнкрафт** |
 | <img src="docs/screens/slavic.png" alt="Славянское оформление" width="420"> | <img src="docs/screens/pixel.png" alt="Оформление Майнкрафт" width="420"> |
 
-<p align="center"><img src="docs/screens/dark-glass.png" alt="Компактное меню трея и подсказка Q9" width="470"></p>
 
 ## Первый запуск
 
 1. Скачайте установщик Windows x64 или portable ZIP на странице [Releases](https://github.com/VoKiLike/q9/releases).
-2. Установите Q9 или распакуйте всю portable-папку. Запустите `Q9.exe`. Требуется Windows 10/11 x64 и .NET Framework 4.8.
+2. Установите Q9 или распакуйте всю portable-папку. Запустите `Q9.exe`. Для окна настроек нужен Direct3D 11. Поддерживается Windows 10/11 x64.
 3. Проверьте исправления в «Пробном вводе» и выберите режим точности в настройках.
 4. Закройте окно, чтобы Q9 остался в трее. Левый щелчок открывает окно, правый показывает меню.
 
@@ -69,7 +78,7 @@
 | Ctrl + Alt + Пробел | Пауза или возобновление |
 | Ctrl + Alt + Q | Выход |
 
-Для ручного подтверждения выключите «Автозамена», оставив исправление опечаток. В «Защите» можно исключить программы по имени процесса. Сборка 0.13.1 предназначена для открытого тестирования и пока не подписана.
+Для ручного подтверждения выключите «Автозамена», оставив исправление опечаток. В «Защите» можно исключить программы по имени процесса. Установщик 1.0.0 пока без цифровой подписи.
 
 ## Нейросеть «Штрих-1»
 
@@ -87,7 +96,8 @@ QBiX Team обучила собственный ранжировщик русс�
 
 ```mermaid
 flowchart LR
-    A["Ввод Windows и UI Automation"] --> B["Агент WPF"]
+    P["GPUI · Q9Panel.exe"] -->|settings.json| B
+    A["Ввод Windows и UI Automation"] --> B["Rust / Win32 · Q9.exe"]
     B --> C["Ядро Rust"]
     C --> D["Словарь + Штрих-1 + символьная INT8-модель"]
     D --> C
@@ -101,10 +111,10 @@ Q9 исправляет текст в конце доступного редак
 
 ## Сборка из исходников
 
-Понадобятся Windows x64, Rust stable с Cargo и .NET Framework 4.8 (системный компилятор C#). В PowerShell выполните:
+Для Windows x64 понадобятся Rust 1.100, Cargo, линковщик и Windows SDK с `fxc.exe`. [Проверенная конфигурация GNU](docs/DATA.md).
 
 ```powershell
-cargo test --workspace --locked
+cargo test --release --workspace --locked
 .\build.ps1
 ```
 
@@ -120,7 +130,7 @@ cargo test --workspace --locked
 |---|---|
 | `core/` | Ядро Rust и CLI |
 | `agent/` | Нативная Windows DLL |
-| `desktop/` | WPF-интерфейс и интеграция ввода |
+| `desktop/` | Rust, GPUI и интеграция с Windows |
 | `data/` | Словарь, рабочие веса и таблицы |
 | `tools/` | Подготовка данных, обучение и оценка |
 | `tests/` | Проверки API, UI и установки |

@@ -49,23 +49,7 @@ pub unsafe extern "C" fn q9_predict(
     let Some(ctx) = input(p, n) else { return 0 };
     let Some(engine) = ENGINE.get() else { return 0 };
     let Ok(mut e) = engine.lock() else { return 0 };
-    let suffix = ctx
-        .char_indices()
-        .rev()
-        .take_while(|(_, c)| matches!(c, 'А'..='я' | 'ё' | 'Ё'))
-        .count();
-    if suffix != word_units as usize {
-        return 0;
-    }
-    let (before, typed) = ctx.split_at(ctx.len() - suffix * 2);
-    let mut result = None;
-    if flags & 1 != 0 && (flags & 4 != 0 || !e.dict.has_longer(&typed.to_lowercase())) {
-        result = e.suggest_fix(before, typed).map(|f| (f.to, f.confidence));
-    }
-    if result.is_none() && flags & 2 != 0 {
-        result = e.complete(&ctx).map(|c| (c.word, -c.chance));
-    }
-    let Some((word, score)) = result else {
+    let Some((word, score)) = rusklm_core::predict(&mut e, &ctx, word_units as usize, flags) else {
         return 0;
     };
     let units: Vec<_> = word.encode_utf16().chain([0]).collect();
@@ -73,7 +57,7 @@ pub unsafe extern "C" fn q9_predict(
         return 0;
     }
     std::ptr::copy_nonoverlapping(units.as_ptr(), out, units.len());
-    (score * 10000.).round() as i32
+    score
 }
 
 /// # Safety

@@ -2,7 +2,7 @@
 
 <img src="docs/screens/q9-icon.png" alt="Q9" width="104">
 
-# Q9 · QBiX Team
+# Q9 1.0 · QBiX Team
 
 **Local Russian typing assistant for Windows**
 
@@ -10,10 +10,10 @@ Autocorrect, word completion and punctuation for everyday typing.
 
 ![Windows 10 and 11 x64](https://img.shields.io/badge/Windows-10%20%2F%2011-171717?style=flat-square&logo=windows)
 ![Rust](https://img.shields.io/badge/Core-Rust-171717?style=flat-square&logo=rust)
-![WPF](https://img.shields.io/badge/Desktop-WPF-171717?style=flat-square)
+![GPUI](https://img.shields.io/badge/Desktop-GPUI-171717?style=flat-square)
 ![Offline](https://img.shields.io/badge/Inference-Offline-171717?style=flat-square)
 ![GPLv3 for QBiX code](https://img.shields.io/badge/QBiX%20code-GPLv3-171717?style=flat-square)
-![Version](https://img.shields.io/badge/Version-0.13.1-171717?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.0.0-171717?style=flat-square)
 
 **English** · [Русский](README.ru.md) · [Downloads](https://github.com/VoKiLike/q9/releases) · [QBiX Team](https://qbixteam.ru/)
 
@@ -23,6 +23,16 @@ Autocorrect, word completion and punctuation for everyday typing.
 </picture>
 
 </div>
+
+## A lighter desktop in 1.0
+
+The entire desktop app now runs on Rust. Only `Q9.exe` stays in the tray. Opening the window launches [GPUI](https://github.com/zed-industries/gpui) in its own process. Closing it releases the renderer. The packed dictionary keeps all 3,395,247 word forms. Q9 runs without a .NET or Python installation.
+
+On our test PC, the tray working set fell from 76.6 MiB in 0.13.1 to **23.5 MiB**. With the window open, both processes used 83.4 MiB combined. See [measurements and limitations](docs/QA.md).
+
+**Upgrading from 0.13.1**. Exit Q9 from the tray, run the [Windows x64 installer](https://github.com/VoKiLike/q9/releases/download/v1.0.0/Q9-1.0.0-setup-x64.exe) and keep the existing installation folder. Your settings, exclusions and personal dictionary stay in place.
+
+**Future updates**. Check GitHub manually in Settings or enable downloads at startup and once a day. Installed copies can apply verified updates on full exit. Both automatic options default to off. Q9 checks versions, asset sizes and SHA-256 digests from GitHub. Typed text and personal words stay on your PC. Portable users can extract the new [ZIP](https://github.com/VoKiLike/q9/releases/download/v1.0.0/Q9-1.0.0-portable-x64.zip) separately or switch to the installer.
 
 ## See Q9 in action
 
@@ -51,14 +61,13 @@ The animation captures the built-in sample field using the actual Q9 engine. Typ
 | **Slavonic (Ruslan Display)** | **Minecraft (Press Start 2P)** |
 | <img src="docs/screens/slavic.png" alt="Slavonic style" width="420"> | <img src="docs/screens/pixel.png" alt="Minecraft style" width="420"> |
 
-<p align="center"><img src="docs/screens/dark-glass.png" alt="Compact tray menu and suggestion bubble" width="470"></p>
 
 Windows 11 supports the system Acrylic effect when available. Other environments use a solid backdrop.
 
 ## Download and start
 
 1. Download the Windows x64 installer or portable ZIP from [Releases](https://github.com/VoKiLike/q9/releases).
-2. Install or extract the entire portable folder. Launch `Q9.exe`. Requires Windows 10/11 x64 and .NET Framework 4.8.
+2. Install or extract the entire portable folder. Launch `Q9.exe`. Windows 10/11 x64. Settings use Direct3D 11.
 3. Try the sample input and choose your correction mode in Settings.
 4. Close the window to keep Q9 in the tray. Left-click the tray icon to reopen it, right-click for the menu.
 
@@ -71,7 +80,7 @@ Windows 11 supports the system Acrylic effect when available. Other environments
 | Ctrl + Alt + Space | Pause or resume |
 | Ctrl + Alt + Q | Exit |
 
-For a confirmation-only experience, turn automatic replacement off and leave typo suggestions on. The default **Balance** mode prioritizes both coverage and precision. **Cautious** reduces unwanted replacements. Release 0.13.1 is an unsigned preview build.
+For a confirmation-only experience, turn automatic replacement off and leave typo suggestions on. The default **Balance** mode prioritizes both coverage and precision. **Cautious** reduces unwanted replacements. The 1.0.0 installer is unsigned.
 
 ## Strikh-1 (Штрих-1)
 
@@ -89,7 +98,8 @@ Measured on the project's regression benchmark of 119,620 aligned positions and 
 
 ```mermaid
 flowchart LR
-    A["Windows input and UI Automation"] --> B["WPF desktop agent"]
+    P["GPUI · Q9Panel.exe"] -->|settings.json| B
+    A["Windows input and UI Automation"] --> B["Rust / Win32 · Q9.exe"]
     B --> C["Rust correction engine"]
     C --> D["Dictionary + Strikh-1 + INT8 character model"]
     D --> C
@@ -103,10 +113,10 @@ Corrections work at the end of accessible editable text. Some applications canno
 
 ## Build from source
 
-Use Windows x64, Rust stable with Cargo, and .NET Framework 4.8 (the system C# compiler). In PowerShell, run:
+Use Rust 1.100, Cargo, a Windows x64 linker and the Windows SDK with `fxc.exe`. See [the verified GNU toolchain](docs/DATA.md).
 
 ```powershell
-cargo test --workspace --locked
+cargo test --release --workspace --locked
 .\build.ps1
 ```
 
@@ -122,7 +132,7 @@ The six small runtime data files in `data/` are included because the engine and 
 |---|---|
 | `core/` | Rust engine and CLI |
 | `agent/` | Native Windows DLL |
-| `desktop/` | WPF interface and Windows input integration |
+| `desktop/` | Rust, GPUI settings and native Windows integration |
 | `data/` | Packed runtime dictionary, inference weights and tables |
 | `tools/` | Offline training, preparation and evaluation scripts |
 | `tests/` | API, UI and installer checks |

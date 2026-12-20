@@ -2,14 +2,17 @@
 """Warm-start the 625 original parameters. Keep the validation spelling split intact."""
 import numpy as np
 from pathlib import Path
-import zlib, hashlib
+import zlib, hashlib, argparse
 import torch
 from torch import nn
 from train_gate import load,export
+parser = argparse.ArgumentParser()
+parser.add_argument("--larger-pairs", action="store_true", help="Q9 1.0 experimental warm start")
+larger = parser.parse_args().larger_pairs
 torch.manual_seed(932)
 torch.set_num_threads(4)
 old=Path('data/ranker.bin').read_bytes()
-assert hashlib.sha256(old).hexdigest()=='f3898dcbd819ef19aa86f776b6c7c6564d1c3499609d70c0d482cab7aefd56b3'
+assert hashlib.sha256(old).hexdigest()==('9a7276f7b3125a772934034dd549a668848997d047dd16cda961e3c8aa53cdc0' if larger else 'f3898dcbd819ef19aa86f776b6c7c6564d1c3499609d70c0d482cab7aefd56b3')
 w=torch.from_numpy(np.frombuffer(old,dtype='<f4').copy())
 net=nn.Sequential(nn.Linear(24,24),nn.ReLU(),nn.Linear(24,1))
 torch.nn.utils.vector_to_parameters(w,net.parameters())
@@ -23,8 +26,8 @@ pairs=torch.from_numpy(np.fromfile("data/pairs.f32",dtype="<f4").reshape(-1,25))
 with open("data/pairs.tsv","rb") as f:
     hold=torch.tensor([zlib.crc32(l.split()[0])%20==0 for l in f])
 val=pairs[hold]
-train=torch.cat((pairs[~hold],live.repeat(180,1)))
-opt=torch.optim.AdamW(net.parameters(),lr=.001,weight_decay=.002)
+train=torch.cat((pairs[~hold],live.repeat(280 if larger else 180,1)))
+opt=torch.optim.AdamW(net.parameters(),lr=.00035 if larger else .001,weight_decay=.002)
 print('extra real rows',len(live),'replay',len(train))
 def report(epoch):
     with torch.no_grad():

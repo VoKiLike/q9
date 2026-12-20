@@ -1,37 +1,28 @@
-﻿param([switch]$Tests,[switch]$Package,[string]$Iscc="ISCC.exe")
+param([switch]$Tests,[switch]$Package,[string]$Iscc="ISCC.exe")
 $ErrorActionPreference='Stop'
-Add-Type -AssemblyName System.IO.Compression
 Set-Location $PSScriptRoot
-$framework="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+if($Tests -and $Package){throw "Test binaries cannot be packaged"}
 $target=if($env:CARGO_TARGET_DIR){$env:CARGO_TARGET_DIR}else{'target'}
 $stage=if($Tests){'target\q9-tests'}else{'release\Q9'}
-New-Item -ItemType Directory -Force $stage,"$stage\data","$stage\fonts","$stage\licenses" | Out-Null
-& cargo build --locked --release
+$flags=@('build','--workspace','--locked','--release')
+if($Tests){$flags+='--features';$flags+='q9-desktop/test-input'}
+& cargo @flags
 if($LASTEXITCODE){throw 'Cargo build failed'}
-Copy-Item "$target\release\q9_native.dll","$target\release\rusklm.exe" $stage -Force
+New-Item -ItemType Directory -Force $stage,"$stage\data","$stage\fonts","$stage\licenses" | Out-Null
+foreach($file in 'Q9.exe','Q9Panel.exe','q9_native.dll','rusklm.exe'){
+    Copy-Item "$target\release\$file" $stage -Force
+}
 Copy-Item data\words.bin,data\model.bin "$stage\data" -Force
-# WPF may keep a font mapped after a test. Avoid rewriting identical files.
-foreach($font in Get-ChildItem assets\fonts\*.ttf){
-    if($font.Name -in 'Onest-400.ttf','Onest-600.ttf','ruslandisplay.ttf'){continue}
-    $path=Join-Path "$stage\fonts" $font.Name
-    if(!(Test-Path -LiteralPath $path) -or
-       (Get-FileHash -LiteralPath $path).Hash -ne (Get-FileHash -LiteralPath $font.FullName).Hash){
-        Copy-Item -LiteralPath $font.FullName -Destination $path -Force
-    }
+foreach($file in 'Unbounded-400.ttf','unbounded.ttf','q9slavonic.ttf','pressstart2p.ttf'){
+    Copy-Item "assets\fonts\$file" "$stage\fonts" -Force
 }
 Copy-Item licenses\*.txt "$stage\licenses" -Force
-foreach($file in 'README.md','README.ru.md','NOTICE.md','LICENSE'){if(Test-Path $file){Copy-Item $file $stage -Force}}
-$refs=@('System','System.Core','System.Windows.Forms','System.Drawing','System.Web.Extensions','System.Xaml','WPF\PresentationFramework','WPF\WindowsBase','WPF\PresentationCore','WPF\UIAutomationClient','WPF\UIAutomationTypes') | ForEach-Object { "/r:$framework\$_.dll" }
-$opts=@('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001','/win32manifest:desktop\app.manifest','/win32icon:assets\Q9.ico','/resource:desktop\Window.xaml,Window.xaml','/resource:assets\Q9.path,Q9.path',"/out:$stage\Q9.exe")
-if($Tests){$opts+='/define:TEST_INPUT'}
-& "$framework\csc.exe" @opts @refs desktop\*.cs
-if($LASTEXITCODE){throw 'C# compile failed'}
+Copy-Item README.md,README.ru.md,NOTICE.md,LICENSE $stage -Force
 if($Package){
-    if($Tests){throw 'No test builds in release'}
     & $Iscc /Q packaging\Q9.iss
     if($LASTEXITCODE){throw 'ISCC failed'}
-    Compress-Archive release\Q9 release\Q9-0.13.1-portable-x64.zip -Force
+    Compress-Archive release\Q9 release\Q9-1.0.0-portable-x64.zip -Force
     & .\packaging\source.ps1
-    Get-FileHash release\*.exe,release\*.zip | ForEach-Object {"$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"} | Set-Content release\SHA256SUMS.txt -Encoding ascii
+    Get-FileHash release\Q9-1.0.0-*.exe,release\Q9-1.0.0-*.zip | ForEach-Object {"$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"} | Set-Content release\SHA256SUMS.txt -Encoding ascii
 }
 Write-Output (Resolve-Path "$stage\Q9.exe")

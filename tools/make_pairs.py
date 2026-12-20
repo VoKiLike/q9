@@ -3,12 +3,16 @@
 from pathlib import Path
 from collections import Counter, defaultdict
 from build_dict import ALPHABET, POS, valid
-import random, math
+import random, math, argparse
 from wordfreq import get_frequency_dict
 
 
 data = Path('data')
-rng = random.Random(925)
+parser = argparse.ArgumentParser()
+parser.add_argument("--seed", type=int, default=925)
+parser.add_argument("--targets", type=int, default=705000)
+args = parser.parse_args()
+rng = random.Random(args.seed)
 rows = [(w,int(n)) for line in (data/'training_words.tsv').read_text(encoding='utf8').splitlines()
         for w,n in [line.split()] if 4<=len(w)<=20]
 freq = dict(rows)
@@ -77,7 +81,7 @@ def candidates(w):
     return sorted(hits,key=lambda w:(-freq[w],w))[:6]
 
 # Downsample the very common forms without discarding the long tail.
-targets = rng.choices(list(freq),[min(n,30000)**.46 for n in freq.values()],k=705000)
+targets = rng.choices(list(freq),[min(n,30000)**.46 for n in freq.values()],k=args.targets)
 positives = negatives = 0
 with (data/'pairs.tsv').open('w',encoding='utf8') as out:
     for w in targets:

@@ -1,6 +1,6 @@
 [package]
 name = "q9-agent"
-version = "0.13.1"
+version = "1.0.0"
 edition = "2021"
 description = "Q9 native engine for Windows"
 

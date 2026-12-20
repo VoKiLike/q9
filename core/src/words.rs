@@ -40,8 +40,43 @@ pub fn is_ru_word(s: &str) -> bool {
     !s.is_empty() && s.chars().all(|c| ALPHABET.contains(c))
 }
 
+// One UTF-8 buffer and a 32-bit offset per entry. No allocation per word.
+// The loader limits count and byte length before inserting each entry.
+struct Lexicon {
+    text: String,
+    offsets: Vec<u32>,
+}
+impl Lexicon {
+    fn new(count: usize) -> Self {
+        let mut offsets = Vec::with_capacity(count + 1);
+        offsets.push(0);
+        Self {
+            text: String::with_capacity(count * 16),
+            offsets,
+        }
+    }
+    fn push(&mut self, word: &str) {
+        self.text.push_str(word);
+        self.offsets.push(
+            self.text
+                .len()
+                .try_into()
+                .expect("dictionary exceeds 4 GiB"),
+        );
+    }
+    fn len(&self) -> usize {
+        self.offsets.len() - 1
+    }
+    fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    fn get(&self, i: usize) -> &str {
+        &self.text[self.offsets[i] as usize..self.offsets[i + 1] as usize]
+    }
+}
+
 pub struct Dictionary {
-    words: Vec<String>,
+    words: Lexicon,
     freqs: Vec<u32>,
     prior: Vec<u8>,
     tail: Vec<u8>,
@@ -60,7 +95,7 @@ impl Dictionary {
         if count > (data.len() - 8) / 6 || count > 2_000_000 {
             return Err("некорректный размер словаря".into());
         }
-        let mut words = Vec::with_capacity(count);
+        let mut words = Lexicon::new(count);
         let mut freqs = Vec::with_capacity(count);
         let mut prior = Vec::with_capacity(if v3 { count } else { 0 });
         let mut at = 8usize;
@@ -80,12 +115,11 @@ impl Dictionary {
                 return Err("словарь обрезан (слово)".into());
             }
             let word = std::str::from_utf8(&data[at..at + len])
-                .map_err(|_| "слово в словаре не UTF-8".to_string())?
-                .to_string();
+                .map_err(|_| "слово в словаре не UTF-8".to_string())?;
             at += len;
             if freq > u32::MAX as u64
                 || word.len() < 4
-                || !is_ru_word(&word)
+                || !is_ru_word(word)
                 || word.chars().count() > MAX_WORD
             {
                 return Err(format!("недопустимое слово в словаре: {word}"));
@@ -93,6 +127,7 @@ impl Dictionary {
             words.push(word);
             freqs.push(freq as u32);
         }
+        words.text.shrink_to_fit();
         if v2 {
             let trailer = data
                 .get(at..)
@@ -119,9 +154,7 @@ impl Dictionary {
                 i = end;
             }
             if starts.get(root) != Some(&true)
-                || !words
-                    .windows(2)
-                    .all(|p| alpha_cmp(&p[0], &p[1]) == Ordering::Less)
+                || !(1..count).all(|i| alpha_cmp(words.get(i - 1), words.get(i)) == Ordering::Less)
             {
                 return Err("повреждён словарь".into());
             }
@@ -137,13 +170,20 @@ impl Dictionary {
         if at != data.len() {
             return Err("в файле словаря лишние байты".into());
         }
-        Ok(Dictionary::build(words, freqs))
+        Ok(Dictionary::build(
+            (0..count).map(|i| words.get(i).to_owned()).collect(),
+            freqs,
+        ))
     }
 
     pub fn build(words: Vec<String>, freqs: Vec<u32>) -> Dictionary {
         let mut order: Vec<usize> = (0..words.len()).collect();
         order.sort_by(|&a, &b| alpha_cmp(&words[a], &words[b]));
-        let words: Vec<String> = order.iter().map(|&i| words[i].clone()).collect();
+        let mut packed = Lexicon::new(words.len());
+        for &i in &order {
+            packed.push(&words[i]);
+        }
+        let words = packed;
         let freqs: Vec<u32> = order.iter().map(|&i| freqs[i]).collect();
         Self {
             words,
@@ -169,7 +209,7 @@ impl Dictionary {
         let mut hi = self.words.len();
         while lo < hi {
             let mid = (lo + hi) / 2;
-            if alpha_cmp(&self.words[mid], prefix) == Ordering::Less {
+            if alpha_cmp(self.words.get(mid), prefix) == Ordering::Less {
                 lo = mid + 1;
             } else {
                 hi = mid;
@@ -180,7 +220,7 @@ impl Dictionary {
 
     pub fn contains(&self, word: &str) -> bool {
         let i = self.lower_bound(word);
-        i < self.words.len() && self.words[i] == word || self.in_tail(word)
+        i < self.words.len() && self.words.get(i) == word || self.in_tail(word)
     }
 
     fn in_tail(&self, word: &str) -> bool {
@@ -206,7 +246,7 @@ impl Dictionary {
 
     pub fn freq(&self, word: &str) -> Option<u32> {
         let i = self.lower_bound(word);
-        if i < self.words.len() && self.words[i] == word {
+        if i < self.words.len() && self.words.get(i) == word {
             Some(self.freqs[i])
         } else {
             None
@@ -219,7 +259,10 @@ impl Dictionary {
     }
     pub fn edit_prior(&self, word: &str) -> Option<u8> {
         let i = self.lower_bound(word);
-        self.prior.get(i).copied().filter(|_| self.words[i] == word)
+        self.prior
+            .get(i)
+            .copied()
+            .filter(|_| self.words.get(i) == word)
     }
 
     /// Есть ли слово, начинающееся с prefix.
@@ -228,7 +271,7 @@ impl Dictionary {
             return !self.words.is_empty();
         }
         let i = self.lower_bound(prefix);
-        i < self.words.len() && self.words[i].starts_with(prefix)
+        i < self.words.len() && self.words.get(i).starts_with(prefix)
     }
 
     /// Есть ли слово длиннее prefix, начинающееся с него (то есть дополнение возможно).
@@ -236,8 +279,8 @@ impl Dictionary {
         let i = self.lower_bound(prefix);
         let n = prefix.len();
         let mut j = i;
-        while j < self.words.len() && self.words[j].starts_with(prefix) {
-            if self.words[j].len() > n {
+        while j < self.words.len() && self.words.get(j).starts_with(prefix) {
+            if self.words.get(j).len() > n {
                 return true;
             }
             j += 1;
@@ -252,8 +295,8 @@ impl Dictionary {
     pub fn with_prefix(&self, prefix: &str, limit: usize) -> Vec<(&str, u32)> {
         let mut out = Vec::new();
         let mut i = self.lower_bound(prefix);
-        while i < self.words.len() && self.words[i].starts_with(prefix) && out.len() < limit {
-            out.push((self.words[i].as_str(), self.freqs[i]));
+        while i < self.words.len() && self.words.get(i).starts_with(prefix) && out.len() < limit {
+            out.push((self.words.get(i), self.freqs[i]));
             i += 1;
         }
         out
@@ -268,13 +311,13 @@ impl Dictionary {
         let mut best: Vec<(&str, u32)> = Vec::new();
         let mut i = self.lower_bound(prefix);
         let mut scanned = 0usize;
-        while i < self.words.len() && self.words[i].starts_with(prefix) && scanned < max_scan {
+        while i < self.words.len() && self.words.get(i).starts_with(prefix) && scanned < max_scan {
             let f = self.freqs[i];
             if (self.prior.is_empty() || f != 6)
                 && f > 0
                 && (best.len() < k || f > best[best.len() - 1].1)
             {
-                let w = self.words[i].as_str();
+                let w = self.words.get(i);
                 let mut at = best.len().min(k);
                 if at == k {
                     at -= 1;
@@ -303,12 +346,12 @@ impl Dictionary {
         let n = prefix.len();
         let mut i = self.lower_bound(prefix);
         let mut best: Option<(&str, u32)> = None;
-        while i < self.words.len() && self.words[i].starts_with(prefix) {
-            let w = &self.words[i];
+        while i < self.words.len() && self.words.get(i).starts_with(prefix) {
+            let w = self.words.get(i);
             if w.len() > n {
                 let f = self.freqs[i];
                 if best.is_none_or(|(_, bf)| f > bf) {
-                    best = Some((w.as_str(), f));
+                    best = Some((w, f));
                 }
             }
             i += 1;
@@ -358,7 +401,7 @@ impl Dictionary {
             }
             probe.push_str(right);
             let i = self.lower_bound(&probe);
-            if i < self.words.len() && self.words[i] == probe && self.freqs[i] > 0 {
+            if i < self.words.len() && self.words.get(i) == probe && self.freqs[i] > 0 {
                 hits.push(i)
             }
         };
@@ -386,7 +429,7 @@ impl Dictionary {
         hits.sort_by_key(|&i| std::cmp::Reverse(self.freqs[i]));
         hits.into_iter()
             .take(max)
-            .map(|i| self.words[i].as_str())
+            .map(|i| self.words.get(i))
             .collect()
     }
 }
