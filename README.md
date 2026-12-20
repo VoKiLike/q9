@@ -159,7 +159,7 @@ Issues with reproducible examples are welcome. Include the Q9 version, Windows v
 
 Q9 is developed by **QBiX Team**. The project draws on the makes-sense keyboard research in Halo and adapts it to Russian typing on Windows. The Russian model weights were trained locally.
 
-Original QBiX Team contributions are licensed under **GPL-3.0-only** with a limited [combination permission](licenses/Q9-component-terms.txt) for the identified Halo-derived components and runtime assets. Halo, data and fonts retain their applicable licenses. See [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) and [third-party licenses](licenses/) for details and attribution.
+Original QBiX Team contributions are licensed under **GPL-3.0-only** with a limited [combination permission](licenses/Q9-component-terms.txt) for the identified Halo-derived components and runtime assets. Halo, data and fonts retain their applicable licenses. The complete v1.0.0 distribution includes distinct licensing terms, including the Halo Supplemental Terms. See [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) and [third-party licenses](licenses/) for details and attribution.
 
 <div align="center">
 

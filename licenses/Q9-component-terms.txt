@@ -1,4 +1,5 @@
 Q9 — component licensing and additional permission
+Release context: v1.0.0 (Rust / GPUI)
 Copyright (c) 2026 QBiX Team
 
 Original contributions by QBiX Team in this repository are licensed under
