@@ -1,0 +1,63 @@
+# Local build outputs and historical experiments
+/target/
+/release/
+/release-next/
+/legacy/
+/.gigatool/
+/AGENTS.md
+/README-проект.md
+/docs/SESSION.md
+/docs/NEXT_AGENT_PROMPT.md
+/tools/local-env.ps1
+
+# Runtime assets required for a working checkout.
+# Everything else in data (corpora, checkpoints, training pairs, logs) stays local.
+/data/*
+!/data/words.bin
+!/data/model.bin
+!/data/ranker.bin
+!/data/gate.bin
+!/data/trigrams.bin
+!/data/variants.bin
+
+# Python / ML environments and checkpoints
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+*.gguf
+*.f32
+*.log
+
+# Generated Windows binaries and archives
+*.exe
+*.dll
+*.pdb
+*.obj
+*.msi
+*.msix
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.bz2
+
+# Local settings and credentials
+.env
+.env.*
+*.pfx
+*.p12
+*.key
+*.pem
+*.user
+.vs/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

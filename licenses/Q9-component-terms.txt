@@ -1,0 +1,35 @@
+Q9 — component licensing and additional permission
+Copyright (c) 2026 QBiX Team
+
+Original contributions by QBiX Team in this repository are licensed under
+the GNU General Public License, version 3 only (GPL-3.0-only), as set out in
+LICENSE and licenses/GPL-3.0.txt, with the additional permission below.
+
+The adapted portions of makes_sense/Halo are governed by the Halo License
+(Apache License 2.0 as modified by the Halo Supplemental Terms). See
+licenses/Halo.txt and licenses/APACHE-2.0.txt. All upstream copyright notices,
+attribution requirements and redistribution conditions continue to apply.
+QBiX Team grants rights only to material for which it has the copyright
+authority to grant such rights.
+
+Additional permission under GPL version 3, section 7:
+
+You may combine QBiX Team's GPL-covered contributions to Q9 with the
+Halo-derived components identified in NOTICE.md, and with the Q9 runtime
+model weights, dictionary, data tables and fonts identified there, and
+convey the resulting combined work. The identified components may continue
+to be conveyed under their respective licenses and applicable upstream
+terms, even when those terms would otherwise prevent such combination or
+conveyance under the GPL alone. You must comply with the applicable GPLv3
+requirements for the QBiX Team contributions, including providing their
+Corresponding Source when conveying object code, and with all applicable
+terms of the other components. This permission does not extend to other
+independent additions to Q9.
+
+This additional permission does not alter any of the licenses applicable to
+those components. You may remove the additional permission from your own
+modified copy as permitted by GPLv3 section 7. The QBiX and Q9 marks are
+excluded from this copyright license grant. See NOTICE.md for attribution.
+
+This notice applies to the present source tree and does not revoke grants
+made under the licenses of previously distributed copies.

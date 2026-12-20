@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>Q9 browser test</title>
+<style>body{font:23px Segoe UI;padding:40px}input,textarea,div{display:block;width:75%;font:inherit;margin:20px;padding:12px;border:1px solid grey}</style>
+Q9 · Проверка полей ввода
+<input type="search" autofocus><textarea></textarea><div role="textbox" contenteditable="true"></div><input type="password">
+<script>
+let fields=[...document.querySelectorAll('input,textarea,div')];
+function status(){
+ let i=fields.indexOf(document.activeElement);
+ document.title='Q9 test '+i+' '+fields.map((f,j)=>{
+   const v=(f.value??f.textContent).replace(/\u00a0/g,' ');
+   const first=j===3?'превет ':'привет ';
+   return v===first?'Y':v===first+(j===3?'слово ,текст ':'слово, текст ')?'C':'N';
+ }).join('')
+}
+window.onfocus=()=>{if(!fields.includes(document.activeElement))fields[0].focus();status();window.onfocus=null};setInterval(status,100);document.onkeydown=e=>{if(e.key==='F8'){e.preventDefault();fields[fields.indexOf(document.activeElement)+1].focus();status()}};document.oninput=status; document.onfocusin=status;status()
+</script>

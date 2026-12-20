@@ -1,0 +1,12 @@
+[package]
+name = "q9-agent"
+version = "0.13.1"
+edition = "2021"
+description = "Q9 native engine for Windows"
+
+[lib]
+name = "q9_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+rusklm-core = { path = "../core" }
