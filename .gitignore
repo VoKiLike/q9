@@ -4,7 +4,8 @@
 /release-next/
 /legacy/
 /.gigatool/
-/AGENTS.md
+# Private agent handoff for this worktree
+/AGENT_ENTRYPOINT.md
 /README-проект.md
 /docs/SESSION.md
 /docs/NEXT_AGENT_PROMPT.md
