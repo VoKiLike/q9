@@ -63,16 +63,26 @@ def main():
             assert not read()["Active"] and read()["Threshold"]==9993
             click(h,790,88)
             assert read()["Active"]
-            click(h,60,220)
+            click(h,60,267)
             edit=wait(lambda:u.GetDlgItem(h,9002))
             buf=c.create_unicode_buffer("Омск\r\nКирилл")
             u.SendMessageW(edit,0xb1,0,-1)
             u.SendMessageW(edit,0xc2,1,c.addressof(buf))
             time.sleep(.35)
             assert "Кирилл" in read()["Words"] and read()["Future"]==17
-            click(h,60,267)
-            assert u.GetDlgItem(h,9003)
             click(h,60,316)
+            assert u.GetDlgItem(h,9003)
+            click(h,60,220)
+            for x,mode in ((330,0),(510,1),(760,2)):
+                click(h,x,180)
+                wait(lambda:read().get("LayoutMode")==mode)
+            for y,key in ((303,"LayoutSwitch"),(368,"DoubleShift"),(435,"LayoutSound")):
+                click(h,820,y)
+                wait(lambda:read().get(key)==False)
+                click(h,820,y)
+                wait(lambda:read().get(key)==True)
+            print("Layout modes, language switch, manual shortcut and sound PASS")
+            click(h,60,365)
             click(h,512,182)
             assert read()["Theme"]=="light"
             click(h,520,260)

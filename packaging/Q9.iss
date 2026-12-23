@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{09DAE0E2-415D-4190-B48A-26869DBBAF91}
 AppName=Q9
-AppVersion=1.0.0
+AppVersion=1.1.0
 AppPublisher=QBiX Team
 AppPublisherURL=https://qbixteam.ru/
 AppSupportURL=https://github.com/VoKiLike/q9/issues
@@ -20,14 +20,14 @@ WizardStyle=modern
 SetupIconFile=..\assets\Q9.ico
 UninstallDisplayIcon={app}\Q9.exe
 OutputDir=..\release
-OutputBaseFilename=Q9-1.0.0-setup-x64
+OutputBaseFilename=Q9-1.1.0-setup-x64
 Compression=lzma2
 SolidCompression=yes
 CloseApplications=no
 AppMutex=Local\QBiX.Q9.Desktop.InUse
 VersionInfoCompany=QBiX Team
 VersionInfoProductName=Q9
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=1.1.0.0
 [Languages]
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 [Tasks]

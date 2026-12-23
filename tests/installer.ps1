@@ -13,7 +13,7 @@ if($Previous){
     if($p.ExitCode -or !(Test-Path "$dir\Q9.exe")){throw 'Previous installation failed'}
     Set-Content "$dir\preserve-test.txt" 'not managed by installer'
 }
-$setup=(Resolve-Path .\release\Q9-1.0.0-setup-x64.exe).Path
+$setup=(Resolve-Path .\release\Q9-1.1.0-setup-x64.exe).Path
 $arguments=if($Previous){'/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /Q9UPDATE=2'}else{"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NOICONS /DIR=""$dir"""}
 $p=Start-Process -FilePath $setup -ArgumentList $arguments -WindowStyle Hidden -Wait -PassThru
 if($p.ExitCode){throw "Setup failed $($p.ExitCode)"}
@@ -21,7 +21,7 @@ try{
     if($Previous -and !(Test-Path "$dir\preserve-test.txt")){throw 'Unmanaged file lost'}
     $after=if(Test-Path $config){(Get-FileHash $config).Hash}else{'absent'}
     if($before -ne $after){throw 'Settings changed during upgrade'}
-    if((Get-ItemProperty $key).DisplayVersion -ne '1.0.0'){throw 'Incorrect installed version'}
+    if((Get-ItemProperty $key).DisplayVersion -ne '1.1.0'){throw 'Incorrect installed version'}
     $root=(Resolve-Path release\Q9).Path
     Get-ChildItem $root -File -Recurse | ForEach-Object {
         $rel=$_.FullName.Substring($root.Length+1)

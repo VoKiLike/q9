@@ -1,8 +1,8 @@
-# Q9 v1.0.0 — данные и сборка
+# Q9 v1.1.0 — данные и сборка
 
 Инструкции по сборке относятся к актуальной оболочке Rust/GPUI. Разделы обучения предыдущих выпусков описывают происхождение сохранённых рабочих весов и исторические эксперименты.
 
-Для сборки из исходного ZIP используются шесть приложенных файлов data/words.bin, data/model.bin, data/ranker.bin, data/trigrams.bin, data/gate.bin и data/variants.bin. Переподготовка нужна при изменении модели или словаря.
+Для сборки из исходного ZIP используются семь приложенных файлов data/layout.bin, data/words.bin, data/model.bin, data/ranker.bin, data/trigrams.bin, data/gate.bin и data/variants.bin. Переподготовка нужна при изменении модели или словаря.
 
 ## Сборка Windows x64
 
@@ -18,6 +18,10 @@ cargo clippy --release --workspace --all-targets --locked -- -D warnings
 Сборка проверена на Windows 11 Pro x64, Rust x86_64-pc-windows-gnu с LLVM-MinGW 20261215 UCRT x64 (clang, dlltool, windres) и `$env:RUSTFLAGS="-Clink-self-contained=yes -Clinker=x86_64-w64-mingw32-clang.exe"`, Inno Setup 6.7.3. Для этой сборки GNU пути к компилятору и CARGO_TARGET_DIR должны быть без кириллицы. Сам проект и готовое приложение работают в папке с русским именем. Для MSVC нужен системный линковщик и Windows SDK. Вариант MSVC в этом прогоне не тестировался. Изменённую иконку пересобирает `powershell.exe -STA -File packaging/icon.ps1`.
 
 В проверенной GNU-среде также установлены `CC=x86_64-w64-mingw32-clang.exe` и `AR=llvm-ar.exe`. GPUI требует 16 скомпилированных шейдеров. При наличии SDK укажите `GPUI_FXC_PATH` на fxc.exe. В локальном прогоне использован `GPUI_SHADERS_DIR` со шейдерами, собранными D3DCompile из shaders.hlsl именно gpui_renderer_d3d11 0.3.0 для vs_4_1 и ps_4_1 с оптимизацией O3. Смешивание LLVM dlltool с прежним системным линковщиком GNU в этом окружении приводило к падению при старте. Собирайте всё одним комплектом. Только тестовый стенд tests/InputTest.cs использует Framework64 и WinForms для воспроизведения внешних полей.
+
+## Модель раскладки v1.1.0
+
+В корне репозитория запустите `python -m pip install wordfreq==3.1.1`, затем `python tools/train_layout.py`. Команда обновляет data/layout.bin и создаёт локальную выборку target/layout-eval.txt. Проверка выполняется командой `cargo test --release -p q9-desktop --bin Q9 layout_report -- --ignored --nocapture`. Для воспроизведения звука используйте `python tools/layout_sound.py`. Сборка использует готовые файлы.
 
 ## Эксперимент 1.0.0
 

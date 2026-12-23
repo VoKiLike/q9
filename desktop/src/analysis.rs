@@ -27,10 +27,15 @@ pub struct Edit {
     pub to: String,
     pub auto: bool,
     pub correction: bool,
+    pub layout: Option<crate::layout::Language>,
 }
 pub fn analyze(e: &mut Engine, text: &str, o: &Options, boundary: bool) -> Option<Edit> {
     if !o.active || text.is_empty() {
         return None;
+    }
+    if let Some(mut edit) = crate::layout::detect(&e.dict, text, o, false) {
+        edit.auto &= boundary;
+        return Some(edit);
     }
     if o.fix
         && o.commas
@@ -84,6 +89,7 @@ fn word(e: &mut Engine, text: &str, o: &Options, boundary: bool) -> Option<Edit>
         from: format!("{token}{sep}"),
         to: format!("{to}{sep}"),
         auto: end && o.auto && score >= o.threshold,
+        layout: None,
         correction: score > 0,
     })
 }
@@ -188,6 +194,7 @@ fn comma(text: &str, o: &Options) -> Option<Edit> {
         to,
         auto: i != 2 && o.auto,
         correction: true,
+        layout: None,
     })
 }
 #[cfg(test)]

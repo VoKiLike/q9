@@ -45,6 +45,37 @@ fn gui(h: HWND) -> Option<GUITHREADINFO> {
     }
 }
 impl Target {
+    pub fn switch(self, language: crate::layout::Language) -> bool {
+        use crate::layout::Language;
+        if !self.current() {
+            return false;
+        }
+        let (source, dest) = match language {
+            Language::Russian => (0x0409, 0x0419),
+            Language::English => (0x0419, 0x0409),
+        };
+        unsafe {
+            let focus = HWND(self.focus as _);
+            let thread = GetWindowThreadProcessId(focus, None);
+            if thread == 0 || GetKeyboardLayout(thread).0 as u16 != source {
+                return false;
+            }
+            let mut list = [HKL::default(); 32];
+            let count = GetKeyboardLayoutList(Some(&mut list)).max(0) as usize;
+            let Some(layout) = list[..count].iter().find(|k| k.0 as u16 == dest) else {
+                return false;
+            };
+            self.current()
+                && PostMessageW(
+                    Some(focus),
+                    WM_INPUTLANGCHANGEREQUEST,
+                    WPARAM(0),
+                    LPARAM(layout.0 as isize),
+                )
+                .is_ok()
+        }
+    }
+
     pub fn now() -> Option<Self> {
         unsafe {
             let h = GetForegroundWindow();

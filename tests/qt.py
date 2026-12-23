@@ -69,6 +69,19 @@ def main():
             ok=actual==('превет слово ,текст ' if i==3 else 'привет слово, текст ')
             print(type(b).__name__,'comma', 'PASS' if ok else 'FAIL')
             failed+=not ok
+            if user.GetForegroundWindow()!=h or not b.hasFocus():
+                raise RuntimeError("lost focus")
+            events=(Input*14)()
+            for j,c in enumerate('ghbdtn '):
+                for up in (0,1):
+                    events[2*j+up]=Input(type=1,scan=ord(c),flags=4+2*up,tag=0x395451)
+            if user.SendInput(14,events,40)!=14:
+                raise RuntimeError("SendInput blocked")
+            wait(560)
+            result=b.text() if isinstance(b,QLineEdit) else b.toPlainText()
+            ok=result==actual+('ghbdtn ' if i==3 else 'привет ')
+            print(type(b).__name__,'layout','PASS' if ok else 'FAIL')
+            failed+=not ok
     except Exception as e:
         print(e)
         failed+=1

@@ -3538,14 +3538,14 @@ checksum = "9d5207175643fe365c695fd1305b42d6092df342c55a9e9468fed7f65b6ad54f"
 
 [[package]]
 name = "q9-agent"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "rusklm-core",
 ]
 
 [[package]]
 name = "q9-desktop"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "embed-resource",
  "gpui",
@@ -3912,7 +3912,7 @@ dependencies = [
 
 [[package]]
 name = "rusklm-core"
-version = "1.0.0"
+version = "1.1.0"
 dependencies = [
  "serde_json",
 ]

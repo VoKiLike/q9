@@ -7,6 +7,18 @@ use windows::{
     core::*,
 };
 pub mod update;
+
+pub fn chime() {
+    #[link(name = "winmm")]
+    unsafe extern "system" {
+        fn PlaySoundW(sound: *const u8, module: usize, flags: u32) -> i32;
+    }
+    // Static storage outlives asynchronous playback. SND_MEMORY | ASYNC | NODEFAULT.
+    static GLASS: &[u8] = include_bytes!("../../assets/Q9-glass.wav");
+    unsafe {
+        PlaySoundW(GLASS.as_ptr(), 0, 0x0007);
+    }
+}
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const CLASS: PCWSTR = if cfg!(feature = "test-input") {
     w!("Q9.Test.Host")
@@ -75,6 +87,10 @@ pub struct Options {
     pub exclude: String,
     pub auto_update: bool,
     pub install_on_exit: bool,
+    pub layout_mode: u8,
+    pub layout_sound: bool,
+    pub layout_switch: bool,
+    pub double_shift: bool,
     #[serde(flatten)]
     extra: serde_json::Map<String, serde_json::Value>,
 }
@@ -97,6 +113,10 @@ impl Default for Options {
             exclude: "KeePass.exe\nKeePassXC.exe\n1Password.exe\nBitwarden.exe".into(),
             auto_update: false,
             install_on_exit: false,
+            layout_mode: 2,
+            layout_sound: true,
+            layout_switch: true,
+            double_shift: true,
             extra: Default::default(),
         }
     }
@@ -112,6 +132,7 @@ impl Options {
     }
     fn parse(s: &str) -> io::Result<Self> {
         let mut o: Self = serde_json::from_str(s)?;
+        o.layout_mode = o.layout_mode.min(2);
         o.delay = o.delay.clamp(60, 500);
         if o.threshold == 9900 {
             o.threshold = 9993

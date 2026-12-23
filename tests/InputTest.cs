@@ -195,6 +195,12 @@ class Probe : Form
                     bool comma = browser.MainWindowTitle[10 + i] == 'C';
                     Console.WriteLine("Chrome comma " + i + " " + (comma ? "PASS" : "FAIL"));
                     if (!comma) errors++;
+                    Send("ghbdtn ");
+                    await Task.Delay(550);
+                    browser.Refresh();
+                    bool layout = browser.MainWindowTitle[10 + i] == 'L';
+                    Console.WriteLine("Chrome layout " + i + " " + (layout ? "PASS" : "FAIL"));
+                    if (!layout) errors++;
                     if (i < 3)
                     {
                         Send("", 119);
@@ -217,6 +223,34 @@ class Probe : Form
                 ActivateTestForm();
                 await Task.Delay(260);
             }
+            for(int attempt=0;attempt<12 && GetForegroundWindow()!=Handle;attempt++){
+                ActivateTestForm();
+                await Task.Delay(200);
+            }
+            var initialLanguage=InputLanguage.CurrentInputLanguage;
+            foreach (InputLanguage lang in InputLanguage.InstalledInputLanguages)
+                if (lang.Culture.Name=="en-US") InputLanguage.CurrentInputLanguage=lang;
+            var layoutBefore=InputLanguage.CurrentInputLanguage;
+            Send("Ghbdtn ");
+            await Task.Delay(500);
+            Expect("layout EN to RU","Привет ");
+            Console.WriteLine("Input language " + layoutBefore.Culture.Name + " -> " + InputLanguage.CurrentInputLanguage.Culture.Name);
+            if(layoutBefore.Culture.Name=="en-US" && InputLanguage.CurrentInputLanguage.Culture.Name!="ru-RU") errors++;
+            Send("",8);
+            await Task.Delay(350);
+            Expect("layout undo","Ghbdtn ");
+            Console.WriteLine("After undo " + InputLanguage.CurrentInputLanguage.Culture.Name);
+            if(InputLanguage.CurrentInputLanguage.Culture.Name!=layoutBefore.Culture.Name) errors++;
+            InputLanguage.CurrentInputLanguage=initialLanguage;
+            SelectBox(text);
+            Send("ghbdtn");
+            await Task.Delay(300);
+            Send("",160);
+            await Task.Delay(90);
+            Send("",160);
+            await Task.Delay(460);
+            Expect("manual Shift","привет");
+            SelectBox(text);
             Send("прив");
             await Task.Delay(850);
             AssertOverlay(false);
@@ -246,6 +280,11 @@ class Probe : Form
             await Task.Delay(280);
             Expect("punctuation", "привет,");
             foreach (var pair in new[] {
+                new[] { "руддщ ", "hello " },
+                new[] { "rfr ltkf ", "как дела " },
+                new[] { "ghbdtn!","привет!" },
+                new[] { "GitHub ","GitHub " },
+                new[] { "https://ghbdtn ","https://ghbdtn " },
                 new[] { "слово , другое", "слово, другое" },
                 new[] { "слово ,другое", "слово, другое" },
                 new[] { "пишу ,превет ", "пишу, привет " },
@@ -291,6 +330,9 @@ class Probe : Form
             Send("превет ");
             await Task.Delay(320);
             Expect("password", "превет ");
+            Send("ghbdtn ");
+            await Task.Delay(350);
+            Expect("password layout","превет ghbdtn ");
             SelectBox(text);
             EventHandler change = delegate
             {

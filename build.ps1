@@ -21,8 +21,8 @@ Copy-Item README.md,README.ru.md,NOTICE.md,LICENSE $stage -Force
 if($Package){
     & $Iscc /Q packaging\Q9.iss
     if($LASTEXITCODE){throw 'ISCC failed'}
-    Compress-Archive release\Q9 release\Q9-1.0.0-portable-x64.zip -Force
+    Compress-Archive release\Q9 release\Q9-1.1.0-portable-x64.zip -Force
     & .\packaging\source.ps1
-    Get-FileHash release\Q9-1.0.0-*.exe,release\Q9-1.0.0-*.zip | ForEach-Object {"$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"} | Set-Content release\SHA256SUMS.txt -Encoding ascii
+    Get-FileHash release\Q9-1.1.0-*.exe,release\Q9-1.1.0-*.zip | ForEach-Object {"$($_.Hash.ToLowerInvariant())  $(Split-Path $_.Path -Leaf)"} | Set-Content release\SHA256SUMS.txt -Encoding ascii
 }
 Write-Output (Resolve-Path "$stage\Q9.exe")

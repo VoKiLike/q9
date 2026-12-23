@@ -17,6 +17,7 @@
 !/data/model.bin
 !/data/ranker.bin
 !/data/gate.bin
+!/data/layout.bin
 !/data/trigrams.bin
 !/data/variants.bin
 

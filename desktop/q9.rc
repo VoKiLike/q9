@@ -1,7 +1,7 @@
 1 ICON "../assets/Q9.ico"
 1 VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 BEGIN
  BLOCK "StringFileInfo"
  BEGIN
@@ -9,9 +9,9 @@ BEGIN
   BEGIN
    VALUE "CompanyName","QBiX Team\0"
    VALUE "FileDescription","Q9\0"
-   VALUE "FileVersion","1.0.0\0"
+   VALUE "FileVersion","1.1.0\0"
    VALUE "ProductName","Q9\0"
-   VALUE "ProductVersion","1.0.0\0"
+   VALUE "ProductVersion","1.1.0\0"
   END
  END
  BLOCK "VarFileInfo"

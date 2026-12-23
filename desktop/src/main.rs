@@ -2,6 +2,7 @@
 mod analysis;
 mod fields;
 mod input;
+mod layout;
 mod surfaces;
 mod weights;
 use q9_desktop::*;

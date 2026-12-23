@@ -31,7 +31,7 @@ fn handle(v: *mut c_void) -> Check<Handle> {
 fn get(host: &str, path: &str, mut out: impl Write, limit: u64) -> Check<u32> {
     unsafe {
         let session = handle(WinHttpOpen(
-            w!("QBiX-Q9/1.0"),
+            w!("QBiX-Q9/1.1"),
             WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,
             None,
             None,
@@ -286,7 +286,7 @@ mod tests {
     }
     #[test]
     fn stable_and_intact() {
-        let mut r = serde_json::json!({"tag_name":"v1.1.0","draft":false,"prerelease":false,"assets":[{"name":"Q9-1.1.0-setup-x64.exe","size":3,"digest":format!("sha256:{:x}",Sha256::digest(b"abc"))}]});
+        let mut r = serde_json::json!({"tag_name":"v1.2.0","draft":false,"prerelease":false,"assets":[{"name":"Q9-1.2.0-setup-x64.exe","size":3,"digest":format!("sha256:{:x}",Sha256::digest(b"abc"))}]});
         let parse = |r: &serde_json::Value| select(r.to_string().as_bytes());
         let p = parse(&r).unwrap().unwrap();
         let d = std::env::temp_dir().join(format!("q9-test-{}.part", std::process::id()));
@@ -297,11 +297,11 @@ mod tests {
         fs::remove_file(d).unwrap();
         r["assets"][0]["digest"] = serde_json::Value::Null;
         assert!(parse(&r).is_err());
-        for v in ["v0.9.9", "v1.0.0", "v1.1.0-beta.1"] {
+        for v in ["v0.9.9", "v1.0.0", "v1.1.0", "v1.2.0-beta.1"] {
             r["tag_name"] = v.into();
             assert!(parse(&r).unwrap().is_none())
         }
-        r["tag_name"] = "v1.1.0/../../oops".into();
+        r["tag_name"] = "v1.2.0/../../oops".into();
         assert!(parse(&r).is_err());
     }
 }

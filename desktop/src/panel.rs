@@ -6,11 +6,12 @@ use std::time::Duration;
 use windows::Win32::{Foundation::*, UI::WindowsAndMessaging::*};
 const Q: &str = include_str!("../../assets/Q9.path");
 const NINE: &str = "M0 0 H26 Q39 0 39 13 V29 Q39 41 27 41 H3 V34 H26 Q32 34 32 28 V25 H11 Q0 25 0 14 Z M7 7 V13 Q7 18 12 18 H32 V13 Q32 7 26 7 Z";
-const ICONS: [&str; 4] = [
+const ICONS: [&str; 5] = [
     "M2 5 H22 V19 H2 Z M6 10 H7 M11 10 H12 M16 10 H17 M7 14 H17",
     "M3 4 Q8 2 12 5 Q16 2 21 4 V20 Q16 18 12 21 Q8 18 3 20 Z M12 5 V21",
     "M12 2 L21 6 V11 Q21 18 12 22 Q3 18 3 11 V6 Z M8 12 L11 15 16 9",
     "M3 7 H6 M11 7 H21 M3 17 H13 M18 17 H21 M6 7 A2.5 2.5 0 1 1 11 7 A2.5 2.5 0 1 1 6 7 M13 17 A2.5 2.5 0 1 1 18 17 A2.5 2.5 0 1 1 13 17",
+    "M3 8 H21 L16 3 M21 16 H3 L8 21",
 ];
 fn art(path: &str, view: &str, size: f32, solid: bool) -> Svg {
     let style = if solid {
@@ -97,6 +98,11 @@ enum CommandId {
     Update,
     Automatic,
     OnExit,
+    Layout(u8),
+    Switch,
+    DoubleShift,
+    Sound,
+    Preview,
 }
 impl Panel {
     fn click(&mut self, a: CommandId, window: &mut Window, cx: &mut Context<Self>) {
@@ -118,6 +124,7 @@ impl Panel {
                 window.remove_window();
                 return;
             }
+            Preview => chime(),
             Startup => {
                 self.warning = set_startup(!self.start).is_err();
                 self.start = startup()
@@ -150,6 +157,10 @@ impl Panel {
                             o.install_on_exit = false
                         }
                     }
+                    Layout(n) => o.layout_mode = n,
+                    Switch => o.layout_switch = !o.layout_switch,
+                    DoubleShift => o.double_shift = !o.double_shift,
+                    Sound => o.layout_sound = !o.layout_sound,
                     OnExit => o.install_on_exit = !o.install_on_exit,
                     _ => {}
                 }) {
@@ -276,6 +287,7 @@ impl Panel {
         let p = self.p;
         let enabled = match a {
             CommandId::Auto | CommandId::Underline | CommandId::Commas => self.o.fix,
+            CommandId::DoubleShift | CommandId::Switch | CommandId::Sound => self.o.layout_mode > 0,
             CommandId::Threats => self.o.guard,
             _ => true,
         };
@@ -415,6 +427,56 @@ impl Panel {
 .child(div().bg(rgb(self.p.surface)).my(px(14.)).p(px(16.)).child(editor::area(self.page,o,if dict{264.}else{156.})))
 .child(self.muted(if dict{"Список хранится только на этом компьютере. Изменения сохраняются автоматически."}else{"Q9 пропускает поля с признаком пароля. Проверка Enter работает по последнему доступному фрагменту и может пропустить секрет. Кнопку отправки она не блокирует."}))
 .when(dict,|e|e.child(self.muted("Словарь Q9   ·   3 395 247 словоформ").mt(px(20.))))
+    }
+    fn layout_settings(&self, cx: &mut Context<Self>) -> Div {
+        use CommandId::*;
+        let o = &self.o;
+        col()
+            .flex_none()
+            .child(self.title("АНГЛИЙСКАЯ  /  РУССКАЯ").mb(px(12.)))
+            .child(self.group(
+                [
+                    ("Выкл.", Layout(0), o.layout_mode == 0),
+                    ("Подсказки", Layout(1), o.layout_mode == 1),
+                    ("Авто", Layout(2), o.layout_mode == 2),
+                ],
+                cx,
+            ))
+            .child(
+                self.muted("ghbdtn  →  привет      ·      руддщ  →  hello")
+                    .mt(px(18.))
+                    .mb(px(6.)),
+            )
+            .child(
+                self.muted("Tab принимает подсказку. Backspace отменяет замену.")
+                    .mb(px(16.)),
+            )
+            .child(self.toggle(
+                "Переключать язык ввода",
+                "Менять раскладку окна после исправления.",
+                Switch,
+                o.layout_switch,
+                cx,
+            ))
+            .child(self.toggle(
+                "Двойной Shift",
+                "Преобразовать последнее слово вручную.",
+                DoubleShift,
+                o.double_shift,
+                cx,
+            ))
+            .child(self.toggle(
+                "Звук исправления",
+                "Короткий звон при замене раскладки.",
+                Sound,
+                o.layout_sound,
+                cx,
+            ))
+            .child(
+                self.button("Слушать", Preview, false, cx)
+                    .mt(px(18.))
+                    .child(self.label("Послушать звук", 13.)),
+            )
     }
     fn settings(&self, cx: &mut Context<Self>) -> Div {
         use CommandId::*;
@@ -587,26 +649,31 @@ impl Panel {
                             .ml(px(4.)),
                     )
                     .child(
-                        self.label(VERSION, 11.)
+                        self.label(format!("v{VERSION}"), 11.)
                             .ml(px(10.))
                             .mt(px(23.))
                             .text_color(rgb(p.muted)),
                     ),
             )
             .children(
-                ["Ввод", "Словарь", "Защита", "Настройки"]
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, t)| {
-                        self.button(t, CommandId::Page(i), false, cx)
-                            .bg(rgb(if i == self.page { p.over } else { p.paper }))
-                            .justify_start()
-                            .pl(px(10.))
-                            .gap(px(10.))
-                            .mb(px(5.))
-                            .child(art(ICONS[i], "24 24", 20., false).text_color(rgb(p.ink)))
-                            .child(self.label(t, 14.))
-                    }),
+                [
+                    (0, "Ввод"),
+                    (4, "Раскладка"),
+                    (1, "Словарь"),
+                    (2, "Защита"),
+                    (3, "Настройки"),
+                ]
+                .into_iter()
+                .map(|(i, t)| {
+                    self.button(t, CommandId::Page(i), false, cx)
+                        .bg(rgb(if i == self.page { p.over } else { p.paper }))
+                        .justify_start()
+                        .pl(px(10.))
+                        .gap(px(10.))
+                        .mb(px(5.))
+                        .child(art(ICONS[i], "24 24", 20., false).text_color(rgb(p.ink)))
+                        .child(self.label(t, 14.))
+                }),
             )
             .child(div().flex_1())
             .children(
@@ -644,9 +711,16 @@ impl Render for Panel {
         let content = match self.page {
             0 => self.input(cx),
             3 => self.settings(cx),
+            4 => self.layout_settings(cx),
             _ => self.lists(cx),
         };
-        let name = ["Помощь при вводе", "Личный словарь", "Защита", "Настройки"][self.page];
+        let name = [
+            "Помощь при вводе",
+            "Личный словарь",
+            "Защита",
+            "Настройки",
+            "Раскладка",
+        ][self.page];
         let pause = if active {
             "Пауза"
         } else {
@@ -778,7 +852,7 @@ fn main() {
                             .ok()
                             .and_then(|v| v.parse().ok())
                             .unwrap_or(0)
-                            .min(3)
+                            .min(4)
                     } else {
                         0
                     };

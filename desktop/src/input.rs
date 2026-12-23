@@ -30,6 +30,7 @@ struct Job {
     options: Arc<Options>,
     when: Instant,
     boundary: bool,
+    manual: bool,
     action: Option<(Field, Edit, bool)>,
 }
 struct ResultItem {
@@ -57,6 +58,8 @@ struct State {
     rx: Receiver<ResultItem>,
     options: Arc<Options>,
     armed: Option<Armed>,
+    shift_down: Option<(Target, Instant)>,
+    tap: Option<(Target, Instant)>,
     enter: bool,
     pending: bool,
 }
@@ -87,7 +90,7 @@ fn key(s: &mut State, k: i32) -> bool {
         return true;
     }
     let o = &s.options;
-    if !o.active || !(o.guard || o.fix || o.complete) {
+    if !o.active || !(o.guard || o.fix || o.complete || o.layout_mode > 0) {
         return false;
     }
     if matches!(k, 16 | 160 | 161) {
@@ -143,11 +146,60 @@ fn key(s: &mut State, k: i32) -> bool {
             when: now,
             options: s.options.clone(),
             boundary: matches!(k, 32 | 186..=191 | 49 | 54 | 55 | 231),
+            manual: false,
             action,
         };
         s.pending = s.tx.send(job).is_ok();
     }
     consumed
+}
+// Observe unmodified Shift taps without swallowing the OS modifier.
+fn shift(s: &mut State, up: bool) {
+    if !s.options.active || !s.options.double_shift || s.options.layout_mode == 0 || modifier() {
+        s.tap = None;
+        s.shift_down = None;
+        return;
+    }
+    let Some(target) = Target::now() else {
+        s.tap = None;
+        s.shift_down = None;
+        return;
+    };
+    let now = Instant::now();
+    if !up {
+        s.shift_down.get_or_insert((target, now));
+    } else if let Some((old, start)) = s.shift_down.take()
+        && old == target
+        && start.elapsed() < Duration::from_millis(330)
+    {
+        if s.tap
+            .take()
+            .is_some_and(|(t, time)| t == target && time.elapsed() < Duration::from_millis(400))
+        {
+            let action = s.armed.as_ref().and_then(|a| {
+                a.undo
+                    .clone()
+                    .filter(|e| e.layout.is_some())
+                    .map(|e| (a.field.clone(), e, true))
+            });
+            cancel(s);
+            s.pending =
+                s.tx.send(Job {
+                    id: serial(),
+                    target,
+                    options: s.options.clone(),
+                    when: now,
+                    boundary: true,
+                    manual: true,
+                    action,
+                })
+                .is_ok();
+        } else {
+            s.tap = Some((target, now))
+        }
+    } else {
+        s.tap = None
+    }
 }
 unsafe extern "system" fn keyboard(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
@@ -156,15 +208,24 @@ unsafe extern "system" fn keyboard(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
             if event.dwExtraInfo != OWN
                 && access(|s| {
                     let k = event.vkCode as i32;
-                    if event.flags.contains(LLKHF_UP) {
+                    let up = event.flags.contains(LLKHF_UP);
+                    let trusted = !event.flags.contains(LLKHF_INJECTED)
+                        || (cfg!(feature = "test-input") && event.dwExtraInfo == 0x395451);
+                    if trusted && matches!(k, 16 | 160 | 161) {
+                        shift(s, up);
+                        return false;
+                    }
+                    if !up {
+                        s.shift_down = None;
+                        s.tap = None;
+                    }
+                    if up {
                         if k == 13 {
                             s.enter = false
                         }
                         return false;
                     }
-                    if event.flags.contains(LLKHF_INJECTED)
-                        && !(cfg!(feature = "test-input") && event.dwExtraInfo == 0x395451)
-                    {
+                    if !trusted {
                         cancel(s);
                         return false;
                     }
@@ -181,6 +242,8 @@ unsafe extern "system" fn mouse(code: i32, w: WPARAM, l: LPARAM) -> LRESULT {
     unsafe {
         if code >= 0 && w.0 as u32 != WM_MOUSEMOVE {
             access(|s| {
+                s.tap = None;
+                s.shift_down = None;
                 if s.pending || s.armed.is_some() {
                     cancel(s)
                 }
@@ -234,7 +297,11 @@ fn run(uia: &IUIAutomation, e: &mut rusklm_core::Engine, j: Job) -> Option<Resul
         if !j.boundary && o.delay > d && !wait(o.delay) {
             return None;
         }
-        let a = analyze(e, &f.text, o, j.boundary)?;
+        let a = if j.manual {
+            crate::layout::detect(&e.dict, &f.text, o, true)?
+        } else {
+            analyze(e, &f.text, o, j.boundary)?
+        };
         let auto = a.auto;
         (a, auto, false)
     };
@@ -294,6 +361,8 @@ pub fn init(i: HINSTANCE, options: Options, engine: rusklm_core::Engine) -> Resu
         rx,
         options: Arc::new(options),
         armed: None,
+        shift_down: None,
+        tap: None,
         enter: false,
         pending: false,
     }));
@@ -348,8 +417,14 @@ pub fn event(h: HWND, msg: u32) {
                     {
                         return;
                     }
+                    let switched = e
+                        .layout
+                        .filter(|&lang| s.options.layout_switch && a.field.target.switch(lang));
                     if undo {
                         return;
+                    }
+                    if e.layout.is_some() && s.options.layout_sound {
+                        chime()
                     }
                     let n = a.field.text.len() - e.from.len();
                     a.field.text.truncate(n);
@@ -361,6 +436,7 @@ pub fn event(h: HWND, msg: u32) {
                         to: e.from,
                         auto: false,
                         correction: false,
+                        layout: switched.map(|lang| lang.opposite()),
                     })
                 }
             }

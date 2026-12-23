@@ -2,7 +2,7 @@
 
 <img src="docs/screens/q9-icon.png" alt="Q9" width="104">
 
-# Q9 1.0 · QBiX Team
+# Q9 v1.1.0 · QBiX Team
 
 **Local Russian typing assistant for Windows**
 
@@ -13,7 +13,7 @@ Autocorrect, word completion and punctuation for everyday typing.
 ![GPUI](https://img.shields.io/badge/Desktop-GPUI-171717?style=flat-square)
 ![Offline](https://img.shields.io/badge/Inference-Offline-171717?style=flat-square)
 ![GPLv3 for QBiX code](https://img.shields.io/badge/QBiX%20code-GPLv3-171717?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.0.0-171717?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.1.0-171717?style=flat-square)
 
 **English** · [Русский](README.ru.md) · [Downloads](https://github.com/VoKiLike/q9/releases) · [QBiX Team](https://qbixteam.ru/)
 
@@ -24,15 +24,19 @@ Autocorrect, word completion and punctuation for everyday typing.
 
 </div>
 
-## A lighter desktop in 1.0
+## Wrong keyboard layout
 
-The entire desktop app now runs on Rust. Only `Q9.exe` stays in the tray. Opening the window launches [GPUI](https://github.com/zed-industries/gpui) in its own process. Closing it releases the renderer. The packed dictionary keeps all 3,395,247 word forms. Q9 runs without a .NET or Python installation.
+Type `Ghbdtn` and press Space. Q9 corrects it to `Привет` and asks the focused window to switch to Russian. The reverse works too, turning `руддщ` into `hello`. Use standard US English and Russian Windows layouts.
 
-On our test PC, the tray working set fell from 76.6 MiB in 0.13.1 to **23.5 MiB**. With the window open, both processes used 83.4 MiB combined. See [measurements and limitations](docs/QA.md).
+Open **Раскладка** to select Auto, Suggestions or Off. Layout correction has its own setting. Auto applies strong matches at word boundaries. Tab accepts a suggestion. Double-tap Shift to convert the last word manually. Press Backspace immediately after a change to undo it. Language switching, double Shift and the chime have individual toggles.
 
-**Upgrading from 0.13.1**. Exit Q9 from the tray, run the [Windows x64 installer](https://github.com/VoKiLike/q9/releases/download/v1.0.0/Q9-1.0.0-setup-x64.exe) and keep the existing installation folder. Your settings, exclusions and personal dictionary stay in place.
+![Layout settings](docs/screens/layout.png)
 
-**Future updates**. Check GitHub manually in Settings or enable downloads at startup and once a day. Installed copies can apply verified updates on full exit. Both automatic options default to off. Q9 checks versions, asset sizes and SHA-256 digests from GitHub. Typed text and personal words stay on your PC. Portable users can extract the new [ZIP](https://github.com/VoKiLike/q9/releases/download/v1.0.0/Q9-1.0.0-portable-x64.zip) separately or switch to the installer.
+Detection runs offline on the CPU. Q9.exe stays in the tray and loads the GPUI window on demand. [Measurements and limitations](docs/QA.md).
+
+**Upgrading from v1.0.0**. Exit Q9 from the tray, run the [Windows x64 installer](https://github.com/VoKiLike/q9/releases/download/v1.1.0/Q9-1.1.0-setup-x64.exe) and keep the existing installation folder. Your settings, exclusions and personal dictionary stay in place.
+
+**Future updates**. Check GitHub manually in Settings or enable downloads at startup and once a day. Installed copies can apply verified updates on full exit. Both automatic options default to off. Q9 checks versions, asset sizes and SHA-256 digests from GitHub. Typed text and personal words stay on your PC. Portable users can extract the new [ZIP](https://github.com/VoKiLike/q9/releases/download/v1.1.0/Q9-1.1.0-portable-x64.zip) separately or switch to the installer.
 
 ## See Q9 in action
 
@@ -80,7 +84,7 @@ Windows 11 supports the system Acrylic effect when available. Other environments
 | Ctrl + Alt + Space | Pause or resume |
 | Ctrl + Alt + Q | Exit |
 
-For a confirmation-only experience, turn automatic replacement off and leave typo suggestions on. The default **Balance** mode prioritizes both coverage and precision. **Cautious** reduces unwanted replacements. The 1.0.0 installer is unsigned.
+For a confirmation-only experience, turn automatic replacement off, leave typo suggestions on and select **Подсказки** under **Раскладка**. The default **Balance** mode prioritizes both coverage and precision. **Cautious** reduces unwanted replacements. The 1.1.0 installer is unsigned.
 
 ## Strikh-1 (Штрих-1)
 
@@ -126,7 +130,7 @@ Launch `release\Q9\Q9.exe`. To create release packages with Inno Setup 6:
 .\build.ps1 -Package -Iscc 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
 ```
 
-The six small runtime data files in `data/` are included because the engine and tests depend on them. Training checkpoints, corpora, training logs, local experiments, build outputs and installers are kept outside Git. See [data provenance and build details](docs/DATA.md).
+The seven runtime data files in `data/` are included because the engine and tests depend on them. Training checkpoints, corpora, training logs, local experiments, build outputs and installers are kept outside Git. See [data provenance and build details](docs/DATA.md).
 
 | Directory | Purpose |
 |---|---|
@@ -159,7 +163,7 @@ Issues with reproducible examples are welcome. Include the Q9 version, Windows v
 
 Q9 is developed by **QBiX Team**. The project draws on the makes-sense keyboard research in Halo and adapts it to Russian typing on Windows. The Russian model weights were trained locally.
 
-Original QBiX Team contributions are licensed under **GPL-3.0-only** with a limited [combination permission](licenses/Q9-component-terms.txt) for the identified Halo-derived components and runtime assets. Halo, data and fonts retain their applicable licenses. The complete v1.0.0 distribution includes distinct licensing terms, including the Halo Supplemental Terms. See [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) and [third-party licenses](licenses/) for details and attribution.
+Original QBiX Team contributions are licensed under **GPL-3.0-only** with a limited [combination permission](licenses/Q9-component-terms.txt) for the identified Halo-derived components and runtime assets. Halo, data and fonts retain their applicable licenses. The complete v1.1.0 distribution includes distinct licensing terms, including the Halo Supplemental Terms. See [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) and [third-party licenses](licenses/) for details and attribution.
 
 <div align="center">
 

@@ -9,8 +9,10 @@ function status(){
  document.title='Q9 test '+i+' '+fields.map((f,j)=>{
    const v=(f.value??f.textContent).replace(/\u00a0/g,' ');
    const first=j===3?'превет ':'привет ';
+   const second=first+(j===3?'слово ,текст ':'слово, текст ');
+   if (v===second+(j===3?'ghbdtn ':'привет ')) return 'L';
    return v===first?'Y':v===first+(j===3?'слово ,текст ':'слово, текст ')?'C':'N';
  }).join('')
 }
-window.onfocus=()=>{if(!fields.includes(document.activeElement))fields[0].focus();status();window.onfocus=null};setInterval(status,100);document.onkeydown=e=>{if(e.key==='F8'){e.preventDefault();fields[fields.indexOf(document.activeElement)+1].focus();status()}};document.oninput=status; document.onfocusin=status;status()
+window.onfocus=()=>{if(!fields.includes(document.activeElement))fields[0].focus();status();window.onfocus=null};setInterval(()=>{if(document.hasFocus() && document.activeElement===document.body)fields[0].focus();status()},100);document.onkeydown=e=>{if(e.key==='F8'){e.preventDefault();fields[fields.indexOf(document.activeElement)+1].focus();status()}};document.oninput=status; document.onfocusin=status;status()
 </script>
