@@ -26,7 +26,9 @@ Autocorrect, word completion and punctuation for everyday typing.
 
 ## Wrong keyboard layout
 
-**[Watch the 25-second trailer](https://github.com/VoKiLike/q9/releases/download/v1.2.0/Q9-v1.2.0-Trailer.mp4)**
+### Q9 trailer
+
+https://github.com/user-attachments/assets/dd4439bb-b404-411a-a6e5-25a27c00de7f
 
 Try typing `Lf xnj` followed by Space with Auto enabled. Q9 can restore **Да что** together and switch to Russian. If the entire question arrives at once, `Lf xnj ns&` becomes **Да что ты?**. The detector considers up to five words within the last 26 characters. Short words need context. The 1.17 MiB model runs locally.
 
