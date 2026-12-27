@@ -282,6 +282,11 @@ class Probe : Form
             foreach (var pair in new[] {
                 new[] { "руддщ ", "hello " },
                 new[] { "rfr ltkf ", "как дела " },
+                new[] { "Lf xnj ", "Да что " },
+                new[] { "Lf xnj ns&", "Да что ты?" },
+                new[] { "Lf xnj ns?", "Да что ты?" },
+                new[] { "z yt pyf. ", "я не знаю " },
+                new[] { "yes it is ", "yes it is " },
                 new[] { "ghbdtn!","привет!" },
                 new[] { "GitHub ","GitHub " },
                 new[] { "https://ghbdtn ","https://ghbdtn " },

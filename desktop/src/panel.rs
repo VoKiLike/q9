@@ -443,13 +443,17 @@ impl Panel {
                 cx,
             ))
             .child(
-                self.muted("ghbdtn  →  привет      ·      руддщ  →  hello")
+                self.muted("Lf xnj ns?  →  Да что ты?      ·      руддщ  →  hello")
                     .mt(px(18.))
                     .mb(px(6.)),
             )
             .child(
-                self.muted("Tab принимает подсказку. Backspace отменяет замену.")
-                    .mb(px(16.)),
+                self.muted(match o.layout_mode {
+                    2 => "Пробел запускает автозамену. Backspace отменяет её.",
+                    1 => "Tab принимает подсказку. Backspace отменяет замену.",
+                    _ => "Чтобы исправлять текст по пробелу, выберите «Авто».",
+                })
+                .mb(px(16.)),
             )
             .child(self.toggle(
                 "Переключать язык ввода",

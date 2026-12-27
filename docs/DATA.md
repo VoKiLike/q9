@@ -1,4 +1,4 @@
-# Q9 v1.1.0 — данные и сборка
+# Q9 v1.2.0 — данные и сборка
 
 Инструкции по сборке относятся к актуальной оболочке Rust/GPUI. Разделы обучения предыдущих выпусков описывают происхождение сохранённых рабочих весов и исторические эксперименты.
 
@@ -19,9 +19,14 @@ cargo clippy --release --workspace --all-targets --locked -- -D warnings
 
 В проверенной GNU-среде также установлены `CC=x86_64-w64-mingw32-clang.exe` и `AR=llvm-ar.exe`. GPUI требует 16 скомпилированных шейдеров. При наличии SDK укажите `GPUI_FXC_PATH` на fxc.exe. В локальном прогоне использован `GPUI_SHADERS_DIR` со шейдерами, собранными D3DCompile из shaders.hlsl именно gpui_renderer_d3d11 0.3.0 для vs_4_1 и ps_4_1 с оптимизацией O3. Смешивание LLVM dlltool с прежним системным линковщиком GNU в этом окружении приводило к падению при старте. Собирайте всё одним комплектом. Только тестовый стенд tests/InputTest.cs использует Framework64 и WinForms для воспроизведения внешних полей.
 
-## Модель раскладки v1.1.0
+## Модель раскладки v1.2.0
 
-В корне репозитория запустите `python -m pip install wordfreq==3.1.1`, затем `python tools/train_layout.py`. Команда обновляет data/layout.bin и создаёт локальную выборку target/layout-eval.txt. Проверка выполняется командой `cargo test --release -p q9-desktop --bin Q9 layout_report -- --ignored --nocapture`. Для воспроизведения звука используйте `python tools/layout_sound.py`. Сборка использует готовые файлы.
+В корне репозитория запустите `python -m pip install wordfreq==3.1.1`, затем скачайте [русские](https://downloads.tatoeba.org/exports/per_language/rus/rus_sentences_CC0.tsv.bz2) и [английские](https://downloads.tatoeba.org/exports/per_language/eng/eng_sentences_CC0.tsv.bz2) предложения Tatoeba CC0 и запустите `python tools/train_layout.py data/rus_CC0.tsv.bz2 data/eng_CC0.tsv.bz2`. Команда обновляет data/layout.bin и создаёт локальную выборку target/layout-eval.txt. Проверка выполняется командой `cargo test --release -p q9-desktop --bin Q9 layout_report -- --ignored --nocapture`. Для воспроизведения звука используйте `python tools/layout_sound.py`. Сборка использует готовые файлы.
+
+Для повторения замера фраз укажите в Q9_LAYOUT_EVAL абсолютный путь к target/phrase-eval.txt или target/phrase-audit.txt. При обновлении выгрузок состав и результаты могут меняться. SHA-256 исходных архивов выпуска
+
+- rus — `DD85BAFC2181DCD1119A9DA9B422786E61D67D154BE35B2262E6ABE2E539F3DA`
+- eng — `5F618742CCF2485934B2F56573D6B4F61BC7A6CCC6E87E0C12DDB6A47F554CFA`
 
 ## Эксперимент 1.0.0
 

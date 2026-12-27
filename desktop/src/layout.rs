@@ -8,7 +8,7 @@ const KEYS: &[u8] = b"qwertyuiop[]asdfghjkl;'zxcvbnm,.`";
 const SHIFT: &[u8] = b"QWERTYUIOP{}ASDFGHJKL:\"ZXCVBNM<>~";
 const RU: &str = "йцукенгшщзхъфывапролджэячсмитьбюё";
 const N: usize = 34;
-const MODEL: &[u8; N * N * N + 137901 * 5] = include_bytes!("../../data/layout.bin");
+const MODEL: &[u8] = include_bytes!("../../data/layout.bin");
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Language {
@@ -24,16 +24,31 @@ impl Language {
     }
 }
 
-fn english(word: &str, common_only: bool) -> bool {
+type Index = &'static [[u8; 5]];
+const INDEX_END: usize = N * N * N + 137901 * 5;
+static CONTEXT: std::sync::LazyLock<[Index; 4]> = std::sync::LazyLock::new(|| {
+    let mut data = &MODEL[INDEX_END..];
+    std::array::from_fn(|_| {
+        let count = u32::from_le_bytes(data[..4].try_into().unwrap()) as usize;
+        let (bytes, rest) = data[4..].split_at(count * 5);
+        data = rest;
+        bytes.as_chunks::<5>().0
+    })
+});
+
+fn indexed(list: Index, word: &str) -> bool {
     let id = word.bytes().fold(14695981039346656037u64, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(1099511628211)
     });
-    let (common, rare) = MODEL[N * N * N..].as_chunks::<5>().0.split_at(50000);
-    let known = |list: &[[u8; 5]]| {
-        list.binary_search_by(|x| x.as_slice().cmp(&id.to_be_bytes()[..5]))
-            .is_ok()
-    };
-    known(common) || (!common_only && known(rare))
+    list.binary_search_by(|x| x.as_slice().cmp(&id.to_be_bytes()[..5]))
+        .is_ok()
+}
+fn english(word: &str, common_only: bool) -> bool {
+    let (common, rare) = MODEL[N * N * N..INDEX_END]
+        .as_chunks::<5>()
+        .0
+        .split_at(50000);
+    indexed(common, word) || (!common_only && indexed(rare, word))
 }
 
 fn key(c: char, to: Language) -> Option<(usize, char)> {
@@ -79,24 +94,121 @@ fn convert(word: &str, to: Language) -> Option<(String, i32)> {
     ))
 }
 
-pub fn detect(dict: &Dictionary, text: &str, o: &Options, manual: bool) -> Option<Edit> {
-    let mut last = single(dict, text, o, manual)?;
-    // Rescue a short ambiguous word when a strong neighbour confirms its language.
-    if !manual && last.auto {
-        let prefix = text.strip_suffix(&last.from)?;
-        if let Some(prev) = single(dict, prefix, o, false)
-            && prev.layout == last.layout
-            && prev.from.ends_with(' ')
-            && prev.from.chars().count() == 4
-            && prev.from.chars().take(3).all(char::is_alphabetic)
-            && prev.to.chars().take(3).all(char::is_alphabetic)
-            && last.from.chars().count() <= 22
-        {
-            last.from.insert_str(0, &prev.from);
-            last.to.insert_str(0, &prev.to);
-        }
+// Context is limited to the tail that Field::replace can verify and undo.
+fn phrase(dict: &Dictionary, text: &str, o: &Options) -> Option<Edit> {
+    let line = text.strip_suffix(' ').unwrap_or(text);
+    let body = line.strip_suffix(['!', '?', '&']).unwrap_or(line);
+    if body.len() == text.len() {
+        return None;
     }
-    Some(last)
+    let last = body.split(' ').next_back()?;
+    let to = if last.is_ascii() {
+        Language::Russian
+    } else {
+        Language::English
+    };
+    let tables = &*CONTEXT;
+    let (short, pairs) = match to {
+        Language::Russian => (tables[0], tables[2]),
+        Language::English => (tables[1], tables[3]),
+    };
+    let mut next = String::new();
+    let mut converted = Vec::new();
+    let mut score = 0;
+    let mut matched = 0;
+    let mut anchors = 0;
+    let mut ambiguous_words = 0;
+    let mut best = None;
+    let mut start = body.len();
+    for word in body.rsplit(' ').take(5) {
+        if word.is_empty() || has(&o.words, word) || word.chars().skip(1).any(char::is_uppercase) {
+            break;
+        }
+        start -= word.len();
+        if text[start..].chars().count() > 26 {
+            break;
+        }
+        let Some((candidate, margin)) = convert(word, to) else {
+            break;
+        };
+        let lower = word.to_lowercase();
+        let target = candidate.to_lowercase();
+        let n = word.chars().count();
+        // Single-letter fragments in the corpus include initials and punctuation splits.
+        if to == Language::English && n == 1 && !matches!(target.as_str(), "a" | "i") {
+            break;
+        }
+        let source_known = match to {
+            Language::Russian => {
+                if n < 3 {
+                    indexed(tables[1], &lower)
+                } else {
+                    english(&lower, true)
+                }
+            }
+            Language::English => dict.contains(&lower) || indexed(tables[0], &lower),
+        };
+        let valid = indexed(short, &target)
+            || n >= 3
+                && match to {
+                    Language::Russian => dict.contains(&target),
+                    Language::English => english(&target, false),
+                };
+        if !valid || (source_known && n > 3) || has(&o.words, &candidate) {
+            break;
+        }
+        if !next.is_empty() && indexed(pairs, &format!("{target} {next}")) {
+            matched += 1;
+        }
+        next = target;
+        if source_known {
+            ambiguous_words += 1;
+        } else if margin >= 24 {
+            anchors += 1;
+        }
+        score += margin.clamp(-15, 90);
+        converted.push(candidate);
+        if converted.len() >= 2
+            && anchors > 0
+            && score + matched * 30 >= 62
+            && (ambiguous_words == 0 || matched >= ambiguous_words || anchors >= 2 && score >= 105)
+        {
+            let suffix = &text[body.len()..];
+            let punctuation = if to == Language::Russian {
+                suffix.replace('&', "?")
+            } else {
+                suffix.to_owned()
+            };
+            best = Some(Edit {
+                from: text[start..].to_owned(),
+                to: converted
+                    .iter()
+                    .rev()
+                    .map(String::as_str)
+                    .collect::<Vec<_>>()
+                    .join(" ")
+                    + &punctuation,
+                auto: o.layout_mode == 2,
+                correction: true,
+                layout: Some(to),
+            });
+        }
+        if start == 0 {
+            break;
+        }
+        start -= 1;
+    }
+    best
+}
+
+pub fn detect(dict: &Dictionary, text: &str, o: &Options, manual: bool) -> Option<Edit> {
+    if !manual
+        && o.layout_mode != 0
+        && let Some(edit) = phrase(dict, text, o)
+    {
+        return Some(edit);
+    }
+    single(dict, text, o, manual)
 }
 
 fn single(dict: &Dictionary, text: &str, o: &Options, manual: bool) -> Option<Edit> {
@@ -153,17 +265,24 @@ fn single(dict: &Dictionary, text: &str, o: &Options, manual: bool) -> Option<Ed
             }
             let valid = match to {
                 Language::Russian => !english(&lower, true) && dict.contains(&target),
-                Language::English => !dict.contains(&lower) && english(&target, false),
+                Language::English => {
+                    !dict.contains(&lower)
+                        && english(&target, false)
+                        && !(n >= 4
+                            && ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
+                                .iter()
+                                .any(|row| row.contains(&target)))
+                }
             };
-            if !valid || margin < 24 {
+            if !valid || margin < 16 {
                 continue;
             }
         }
         // Require four keys for English to protect short Russian abbreviations.
-        let strong = (n >= 4 || n == 3 && to == Language::Russian && margin >= 72)
-            && margin >= 56
+        let strong = (n >= 4 || n == 3 && to == Language::Russian && margin >= 38)
+            && margin >= 24
             && (to == Language::English
-                || (!english(&lower, false) && dict.freq(&target).is_some()));
+                || (!english(&lower, false) && (dict.freq(&target).is_some() || margin >= 42)));
         if result.is_some() {
             ambiguous = true;
             break;
@@ -220,9 +339,21 @@ mod tests {
         }
         assert_eq!(detect(&d, "rfr ltkf ", &o, false).unwrap().to, "как дела ");
         assert!(!detect(&d, "ифк ", &o, false).is_some_and(|e| e.auto));
+        for (src, want) in [
+            ("Lf xnj ", "Да что "),
+            ("Lf xnj ns?", "Да что ты?"),
+            ("Lf xnj ns&", "Да что ты?"),
+            ("z yt pyf. ", "я не знаю "),
+        ] {
+            let e = detect(&d, src, &o, false).unwrap_or_else(|| panic!("{src}"));
+            assert_eq!(e.to, want);
+            assert!(e.auto, "{src}");
+        }
+        assert!(!detect(&d, "зы ы ырк ", &o, false).is_some_and(|e| e.auto));
         let mut settings = o.clone();
         settings.layout_mode = 1;
         assert!(!detect(&d, "ghbdtn ", &settings, false).unwrap().auto);
+        assert!(!detect(&d, "Lf xnj ns?", &settings, false).unwrap().auto);
         settings.words = "привет".into();
         assert!(detect(&d, "ghbdtn ", &settings, false).is_none());
         settings.layout_mode = 0;
@@ -234,6 +365,7 @@ mod tests {
             "QBiX ",
             "hello ",
             "привет ",
+            "йцукен ",
             "fn ",
             "import ",
             "foo_bar ",
@@ -278,17 +410,26 @@ mod tests {
             let mut false_auto = 0;
             let mut false_hint = 0;
             let mut wrong = 0;
+            let mut partial = 0;
             for w in words
                 .lines()
                 .filter(|w| w.is_ascii() == (to == Language::English))
             {
                 total += 1;
                 let original = format!("{w} ");
-                let typed = format!("{} ", convert(w, to.opposite()).unwrap().0);
+                let typed = format!(
+                    "{} ",
+                    w.split_whitespace()
+                        .map(|x| convert(x, to.opposite()).unwrap().0)
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                );
                 if let Some(e) = detect(&d, &typed, &o, false) {
-                    if e.to == original {
+                    if e.to == original && e.from == typed {
                         suggested += 1;
                         corrected += usize::from(e.auto)
+                    } else if original.ends_with(&e.to) {
+                        partial += 1;
                     } else {
                         if wrong < 10 {
                             println!("{typed} => {} expected {w} auto={}", e.to, e.auto);
@@ -305,7 +446,7 @@ mod tests {
                 }
             }
             println!(
-                "{to:?} total={total} auto={corrected} incl_hints={suggested} wrong={wrong} false_auto={false_auto} false_incl_hints={false_hint}"
+                "{to:?} total={total} auto={corrected} incl_hints={suggested} partial={partial} wrong={wrong} false_auto={false_auto} false_incl_hints={false_hint}"
             );
         }
     }
